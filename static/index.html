@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小店商品目錄</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-dark"><div class="container"><a class="navbar-brand" href="index.html">小店商品目錄</a><a class="btn btn-outline-light btn-sm" href="admin.html">店家後台</a></div></nav>
+<main class="container py-4">
+  <h1 class="h3 mb-3">商品目錄</h1><div id="products" class="row g-3"></div>
+  <section class="mt-5"><h2 class="h4">查詢我的訂單</h2>
+    <form id="lookupForm" class="row g-2 mb-3"><div class="col-sm-8 col-md-5"><input id="lookupPhone" class="form-control" type="tel" placeholder="手機號碼" required></div><div class="col-auto"><button class="btn btn-primary">查詢訂單</button></div></form>
+    <div class="table-responsive"><table class="table table-bordered bg-white align-middle"><thead><tr><th>商品</th><th>單價</th><th>數量</th><th>下單時間</th><th>操作</th></tr></thead><tbody id="ordersBody"><tr><td colspan="5" class="text-center text-muted">輸入手機號碼查詢</td></tr></tbody></table></div>
+  </section>
+</main>
+<div class="modal fade" id="buyModal" tabindex="-1"><div class="modal-dialog"><form id="buyForm" class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5">立即購買</h2><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input id="productId" type="hidden"><p id="modalProduct" class="fw-semibold"></p><div class="mb-3"><label class="form-label" for="buyerName">姓名</label><input id="buyerName" class="form-control" required></div><div class="mb-3"><label class="form-label" for="buyerPhone">手機</label><input id="buyerPhone" class="form-control" type="tel" required></div><div><label class="form-label" for="quantity">數量</label><input id="quantity" class="form-control" type="number" min="1" value="1" required></div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">返回</button><button class="btn btn-primary">送出訂單</button></div></form></div></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const API = `${location.protocol === 'file:' ? 'http://127.0.0.1:8000' : location.origin}`;
+const modal = new bootstrap.Modal(document.getElementById('buyModal'));
+let productsById = {};
+async function api(path, options={}) { const r=await fetch(API+path, options); const data=await r.json().catch(()=>({detail:'伺服器回應錯誤'})); if(!r.ok) throw new Error(data.detail||'操作失敗'); return data; }
+async function loadProducts(){try{const products=await api('/products');productsById=Object.fromEntries(products.map(p=>[p.id,p]));const el=document.getElementById('products');el.innerHTML='';if(!products.length){el.innerHTML='<div class="col-12 text-muted">目前尚無商品</div>';return;}for(const p of products){const sold=p.remaining_stock<=0;el.insertAdjacentHTML('beforeend',`<div class="col-sm-6 col-lg-4"><div class="card h-100"><div class="card-body d-flex flex-column"><h2 class="h5">${escapeHtml(p.title)}</h2><p class="text-secondary flex-grow-1">${escapeHtml(p.description||'')}</p><div class="fw-bold">$${p.price}</div><div class="small mb-3">現貨剩餘：${p.remaining_stock} / ${p.stock} 件</div><button class="btn ${sold?'btn-secondary':'btn-primary'}" data-product-id="${p.id}" ${sold?'disabled':''}>${sold?'已完售':'立即購買'}</button></div></div></div>`);}}catch(e){document.getElementById('products').innerHTML=`<div class="col-12 text-danger">${escapeHtml(e.message)}（請確認後端已啟動）</div>`;}}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+document.getElementById('products').addEventListener('click',e=>{const button=e.target.closest('[data-product-id]');if(button)openBuy(Number(button.dataset.productId));});
+function openBuy(id){const product=productsById[id];if(!product)return;document.getElementById('buyForm').reset();document.getElementById('productId').value=id;document.getElementById('modalProduct').textContent=`${product.title}（剩餘 ${product.remaining_stock} 件）`;const quantity=document.getElementById('quantity');quantity.max=product.remaining_stock;quantity.value=1;modal.show();}
+document.getElementById('buyForm').addEventListener('submit',async e=>{e.preventDefault();try{const phone=document.getElementById('buyerPhone').value.trim();const result=await api('/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product_id:+document.getElementById('productId').value,buyer_name:document.getElementById('buyerName').value,buyer_phone:phone,quantity:+document.getElementById('quantity').value})});alert(result.message);modal.hide();document.getElementById('lookupPhone').value=phone;await loadProducts();await lookupOrders(phone);}catch(err){alert(err.message);}});
+document.getElementById('lookupForm').addEventListener('submit',e=>{e.preventDefault();lookupOrders(document.getElementById('lookupPhone').value.trim());});
+async function lookupOrders(phone){const body=document.getElementById('ordersBody');if(!phone){body.innerHTML='<tr><td colspan="5">請輸入手機號碼</td></tr>';return;}try{const rows=await api('/orders?phone='+encodeURIComponent(phone));body.innerHTML=rows.length?rows.map(o=>`<tr><td>${escapeHtml(o.product_title)}</td><td>$${o.price}</td><td>${o.quantity}</td><td>${escapeHtml(o.created_at)}</td><td><button class="btn btn-sm btn-outline-danger" data-order-id="${o.id}" data-phone="${escapeHtml(phone)}">取消訂單</button></td></tr>`).join(''):'<tr><td colspan="5" class="text-center text-muted">查無訂單</td></tr>';}catch(e){alert(e.message);}}
+document.getElementById('ordersBody').addEventListener('click',e=>{const button=e.target.closest('[data-order-id]');if(button)cancelOrder(Number(button.dataset.orderId),button.dataset.phone);});
+async function cancelOrder(id,phone){if(!confirm('確定取消這筆訂單？'))return;try{await api('/orders/'+id,{method:'DELETE'});await loadProducts();await lookupOrders(phone);}catch(e){alert(e.message);}}
+loadProducts();
+</script></body></html>
