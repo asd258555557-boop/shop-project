@@ -8,7 +8,7 @@ from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -70,7 +70,36 @@ def customer_page():
 
 @app.get("/admin.html", include_in_schema=False)
 def admin_page():
-    return FileResponse(STATIC_DIR / "admin.html")
+    return RedirectResponse(url="/#admin", status_code=307)
+
+
+@app.get("/manifest.json", include_in_schema=False)
+def app_manifest():
+    return FileResponse(STATIC_DIR / "manifest.json", media_type="application/manifest+json")
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker():
+    return FileResponse(
+        STATIC_DIR / "sw.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
+    )
+
+
+@app.get("/icon.svg", include_in_schema=False)
+def app_icon_svg():
+    return FileResponse(STATIC_DIR / "icon.svg", media_type="image/svg+xml")
+
+
+@app.get("/icon-192.png", include_in_schema=False)
+def app_icon_192():
+    return FileResponse(STATIC_DIR / "icon-192.png", media_type="image/png")
+
+
+@app.get("/icon-512.png", include_in_schema=False)
+def app_icon_512():
+    return FileResponse(STATIC_DIR / "icon-512.png", media_type="image/png")
 
 
 @app.get("/health", include_in_schema=False)

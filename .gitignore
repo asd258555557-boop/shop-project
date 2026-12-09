@@ -1,7 +1,7 @@
-.venv/
 __pycache__/
 *.py[cod]
+.venv/
+.env
 shop.db
 *.sqlite
 *.sqlite3
-.env

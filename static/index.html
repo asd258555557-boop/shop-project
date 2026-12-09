@@ -1,34 +1,120 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>小店商品目錄</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173f36">
+  <meta name="description" content="小店商品目錄、手機下單與訂單管理。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="小店">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-192.png">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <title>小店｜商品與訂單</title>
+  <style>
+    :root{--ink:#173f36;--ink-2:#315d51;--paper:#f5f4ef;--line:#e5e5dd;--muted:#68716d;--gold:#c69c59}
+    body{background:var(--paper);color:#202824;padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
+    .topbar{background:var(--ink);color:#fff}.brand-mark{width:2.35rem;height:2.35rem;border-radius:.8rem;background:#f3e8d2;display:grid;place-items:center;color:var(--ink)}
+    .brand-mark svg{width:1.4rem;height:1.4rem}.text-ink{color:var(--ink)!important}.btn-ink{background:var(--ink);color:#fff;border-color:var(--ink)}.btn-ink:hover{background:#0e3029;color:#fff}
+    .view{display:none}.view.active{display:block}.product-card{border:1px solid var(--line);border-radius:1.1rem;box-shadow:0 6px 24px #183d3210}.product-card .card-body{padding:1.15rem}
+    .price{font-size:1.15rem;font-weight:700;color:var(--ink)}.stock-pill{color:var(--ink-2);background:#eaf0eb;border-radius:999px;padding:.25rem .65rem;font-size:.8rem}
+    .section-head{display:flex;justify-content:space-between;align-items:center;gap:1rem}.bottom-nav{position:fixed;z-index:1030;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:.45rem .3rem calc(.45rem + env(safe-area-inset-bottom));display:flex;justify-content:space-around}
+    .bottom-nav button{border:0;background:transparent;color:var(--muted);font-size:.75rem;display:grid;justify-items:center;gap:.15rem;min-width:4.2rem}.bottom-nav button .nav-icon{font-size:1.15rem;line-height:1.1}.bottom-nav button.active{color:var(--ink);font-weight:700}
+    .admin-box,.surface{background:#fff;border:1px solid var(--line);border-radius:1rem}.hint{color:var(--muted);font-size:.9rem}.install-banner{background:#e9efe8;border:1px solid #d3dfd5;border-radius:1rem}.table>:not(caption)>*>*{padding:.7rem}
+    .modal{position:fixed;inset:0;z-index:1055;display:none;overflow:auto;background:#10221d99;padding:1rem;opacity:1}.modal.show{display:block}.modal-dialog{max-width:500px;margin:7vh auto}.modal-content{background:#fff;border:0;border-radius:1.15rem;box-shadow:0 18px 60px #0003}.modal-open{overflow:hidden}
+    @media(min-width:768px){body{padding-bottom:2rem}.bottom-nav{position:static;max-width:560px;margin:1rem auto;border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 20px #183d320d}.topbar .container{max-width:1040px}.app-main{max-width:1040px}}
+  </style>
 </head>
-<body class="bg-light">
-<nav class="navbar navbar-dark bg-dark"><div class="container"><a class="navbar-brand" href="index.html">小店商品目錄</a><a class="btn btn-outline-light btn-sm" href="admin.html">店家後台</a></div></nav>
-<main class="container py-4">
-  <h1 class="h3 mb-3">商品目錄</h1><div id="products" class="row g-3"></div>
-  <section class="mt-5"><h2 class="h4">查詢我的訂單</h2>
-    <form id="lookupForm" class="row g-2 mb-3"><div class="col-sm-8 col-md-5"><input id="lookupPhone" class="form-control" type="tel" placeholder="手機號碼" required></div><div class="col-auto"><button class="btn btn-primary">查詢訂單</button></div></form>
-    <div class="table-responsive"><table class="table table-bordered bg-white align-middle"><thead><tr><th>商品</th><th>單價</th><th>數量</th><th>下單時間</th><th>操作</th></tr></thead><tbody id="ordersBody"><tr><td colspan="5" class="text-center text-muted">輸入手機號碼查詢</td></tr></tbody></table></div>
-  </section>
-</main>
-<div class="modal fade" id="buyModal" tabindex="-1"><div class="modal-dialog"><form id="buyForm" class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5">立即購買</h2><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input id="productId" type="hidden"><p id="modalProduct" class="fw-semibold"></p><div class="mb-3"><label class="form-label" for="buyerName">姓名</label><input id="buyerName" class="form-control" required></div><div class="mb-3"><label class="form-label" for="buyerPhone">手機</label><input id="buyerPhone" class="form-control" type="tel" required></div><div><label class="form-label" for="quantity">數量</label><input id="quantity" class="form-control" type="number" min="1" value="1" required></div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">返回</button><button class="btn btn-primary">送出訂單</button></div></form></div></div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-const API = `${location.protocol === 'file:' ? 'http://127.0.0.1:8000' : location.origin}`;
-const modal = new bootstrap.Modal(document.getElementById('buyModal'));
-let productsById = {};
-async function api(path, options={}) { const r=await fetch(API+path, options); const data=await r.json().catch(()=>({detail:'伺服器回應錯誤'})); if(!r.ok) throw new Error(data.detail||'操作失敗'); return data; }
-async function loadProducts(){try{const products=await api('/products');productsById=Object.fromEntries(products.map(p=>[p.id,p]));const el=document.getElementById('products');el.innerHTML='';if(!products.length){el.innerHTML='<div class="col-12 text-muted">目前尚無商品</div>';return;}for(const p of products){const sold=p.remaining_stock<=0;el.insertAdjacentHTML('beforeend',`<div class="col-sm-6 col-lg-4"><div class="card h-100"><div class="card-body d-flex flex-column"><h2 class="h5">${escapeHtml(p.title)}</h2><p class="text-secondary flex-grow-1">${escapeHtml(p.description||'')}</p><div class="fw-bold">$${p.price}</div><div class="small mb-3">現貨剩餘：${p.remaining_stock} / ${p.stock} 件</div><button class="btn ${sold?'btn-secondary':'btn-primary'}" data-product-id="${p.id}" ${sold?'disabled':''}>${sold?'已完售':'立即購買'}</button></div></div></div>`);}}catch(e){document.getElementById('products').innerHTML=`<div class="col-12 text-danger">${escapeHtml(e.message)}（請確認後端已啟動）</div>`;}}
-function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-document.getElementById('products').addEventListener('click',e=>{const button=e.target.closest('[data-product-id]');if(button)openBuy(Number(button.dataset.productId));});
-function openBuy(id){const product=productsById[id];if(!product)return;document.getElementById('buyForm').reset();document.getElementById('productId').value=id;document.getElementById('modalProduct').textContent=`${product.title}（剩餘 ${product.remaining_stock} 件）`;const quantity=document.getElementById('quantity');quantity.max=product.remaining_stock;quantity.value=1;modal.show();}
-document.getElementById('buyForm').addEventListener('submit',async e=>{e.preventDefault();try{const phone=document.getElementById('buyerPhone').value.trim();const result=await api('/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product_id:+document.getElementById('productId').value,buyer_name:document.getElementById('buyerName').value,buyer_phone:phone,quantity:+document.getElementById('quantity').value})});alert(result.message);modal.hide();document.getElementById('lookupPhone').value=phone;await loadProducts();await lookupOrders(phone);}catch(err){alert(err.message);}});
-document.getElementById('lookupForm').addEventListener('submit',e=>{e.preventDefault();lookupOrders(document.getElementById('lookupPhone').value.trim());});
-async function lookupOrders(phone){const body=document.getElementById('ordersBody');if(!phone){body.innerHTML='<tr><td colspan="5">請輸入手機號碼</td></tr>';return;}try{const rows=await api('/orders?phone='+encodeURIComponent(phone));body.innerHTML=rows.length?rows.map(o=>`<tr><td>${escapeHtml(o.product_title)}</td><td>$${o.price}</td><td>${o.quantity}</td><td>${escapeHtml(o.created_at)}</td><td><button class="btn btn-sm btn-outline-danger" data-order-id="${o.id}" data-phone="${escapeHtml(phone)}">取消訂單</button></td></tr>`).join(''):'<tr><td colspan="5" class="text-center text-muted">查無訂單</td></tr>';}catch(e){alert(e.message);}}
-document.getElementById('ordersBody').addEventListener('click',e=>{const button=e.target.closest('[data-order-id]');if(button)cancelOrder(Number(button.dataset.orderId),button.dataset.phone);});
-async function cancelOrder(id,phone){if(!confirm('確定取消這筆訂單？'))return;try{await api('/orders/'+id,{method:'DELETE'});await loadProducts();await lookupOrders(phone);}catch(e){alert(e.message);}}
-loadProducts();
-</script></body></html>
+<body>
+  <header class="topbar py-3">
+    <div class="container d-flex align-items-center justify-content-between">
+      <a class="d-flex align-items-center gap-2 text-white text-decoration-none" href="/" aria-label="小店首頁">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 13h20v13H6z" fill="currentColor"/><path d="M4 13 7 6h18l3 7c0 2-1.3 3-3 3s-3-1-3-3c0 2-1.3 3-3 3s-3-1-3-3c0 2-1.3 3-3 3s-3-1-3-3c0 2-1.3 3-3 3s-3-1-3-3Z" fill="#c69c59"/><path d="M12 19h8v7h-8z" fill="#f5f4ef"/></svg></span>
+        <span><strong class="d-block lh-1">小店</strong><small class="opacity-75">商品與訂單</small></span>
+      </a>
+      <button id="installButton" class="btn btn-sm btn-light rounded-pill px-3" type="button">加入手機桌面</button>
+    </div>
+  </header>
+
+  <main class="container app-main py-4">
+    <div id="offlineNotice" class="alert alert-warning py-2 d-none" role="status">目前離線中；商品清單可能是上次瀏覽時儲存的內容。</div>
+    <div id="message" class="alert d-none" role="status"></div>
+
+    <section id="productsView" class="view active" aria-labelledby="productsTitle">
+      <div class="section-head mb-3"><div><p class="text-uppercase small text-secondary mb-1">SHOP COLLECTION</p><h1 id="productsTitle" class="h3 text-ink mb-0">今日好物</h1></div><span id="productCount" class="hint"></span></div>
+      <div id="products" class="row g-3"><div class="col-12 hint">正在載入商品…</div></div>
+    </section>
+
+    <section id="ordersView" class="view" aria-labelledby="ordersTitle">
+      <div class="mb-3"><p class="text-uppercase small text-secondary mb-1">ORDER LOOKUP</p><h1 id="ordersTitle" class="h3 text-ink">我的訂單</h1><p class="hint">輸入下單時使用的手機號碼查詢訂單。</p></div>
+      <form id="lookupForm" class="surface p-3 mb-3"><label for="lookupPhone" class="form-label">手機號碼</label><div class="input-group"><input id="lookupPhone" class="form-control" type="tel" autocomplete="tel" placeholder="例如：0912345678" required><button class="btn btn-ink" type="submit">查詢</button></div></form>
+      <div class="table-responsive surface p-2"><table class="table align-middle mb-0"><thead><tr><th>商品</th><th>單價</th><th>數量</th><th>時間</th><th></th></tr></thead><tbody id="ordersBody"><tr><td colspan="5" class="text-center hint py-4">輸入手機號碼查詢訂單</td></tr></tbody></table></div>
+    </section>
+
+    <section id="adminView" class="view" aria-labelledby="adminTitle">
+      <div class="mb-3"><p class="text-uppercase small text-secondary mb-1">SHOP MANAGEMENT</p><h1 id="adminTitle" class="h3 text-ink">店家管理</h1><p class="hint">新增商品、查看各商品的購買名單，或匯出全部訂單。</p></div>
+      <div class="admin-box p-3 mb-4"><h2 class="h5 text-ink">新增商品</h2><form id="productForm" class="row g-3"><div class="col-12"><label class="form-label" for="title">商品名稱</label><input id="title" class="form-control" required></div><div class="col-6"><label class="form-label" for="price">價格</label><input id="price" class="form-control" type="number" min="1" step="1" required></div><div class="col-6"><label class="form-label" for="stock">總庫存</label><input id="stock" class="form-control" type="number" min="1" step="1" required></div><div class="col-12"><label class="form-label" for="description">商品描述</label><textarea id="description" class="form-control" rows="2"></textarea></div><div class="col-12"><button class="btn btn-ink" type="submit">新增商品</button></div></form></div>
+      <div class="surface p-3 mb-4"><div class="section-head mb-2"><h2 class="h5 text-ink mb-0">庫存總覽</h2><a class="btn btn-sm btn-outline-success" href="/orders.csv">匯出訂單 CSV</a></div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>商品</th><th>價格</th><th>庫存</th><th>剩餘</th><th></th></tr></thead><tbody id="inventoryBody"><tr><td colspan="5" class="hint text-center">載入中…</td></tr></tbody></table></div></div>
+      <div class="surface p-3"><h2 id="buyersTitle" class="h5 text-ink">購買人名單</h2><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>姓名</th><th>電話</th><th>數量</th><th>下單時間</th></tr></thead><tbody id="buyersBody"><tr><td colspan="4" class="hint text-center">從庫存總覽選擇商品</td></tr></tbody></table></div></div>
+    </section>
+
+    <section id="installHelp" class="install-banner p-3 mt-4" aria-labelledby="installTitle"><div class="d-flex gap-3"><div class="fs-4" aria-hidden="true">✦</div><div><h2 id="installTitle" class="h6 text-ink mb-1">把小店放到手機桌面</h2><p id="installHelpText" class="hint mb-0">安裝後可從桌面獨立開啟，像使用 App 一樣方便。</p></div></div></section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="主要導覽">
+    <button type="button" class="active" data-view="products"><span class="nav-icon" aria-hidden="true">⌂</span><span>商品</span></button>
+    <button type="button" data-view="orders"><span class="nav-icon" aria-hidden="true">▤</span><span>我的訂單</span></button>
+    <button type="button" data-view="admin"><span class="nav-icon" aria-hidden="true">⌘</span><span>店家管理</span></button>
+  </nav>
+
+  <div class="modal fade" id="buyModal" tabindex="-1" aria-labelledby="buyModalTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form id="buyForm" class="modal-content"><div class="modal-header"><div><p class="small text-secondary mb-1">PLACE ORDER</p><h2 id="buyModalTitle" class="modal-title fs-5 text-ink">確認訂購</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button></div><div class="modal-body"><p id="modalProduct" class="fw-semibold"></p><input id="productId" type="hidden"><div class="mb-3"><label class="form-label" for="buyerName">收件人姓名</label><input id="buyerName" class="form-control" autocomplete="name" required></div><div class="mb-3"><label class="form-label" for="buyerPhone">聯絡手機</label><input id="buyerPhone" class="form-control" type="tel" autocomplete="tel" required></div><div><label class="form-label" for="quantity">購買數量</label><input id="quantity" class="form-control" type="number" min="1" value="1" required></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">返回</button><button class="btn btn-ink" type="submit">送出訂單</button></div></form></div></div>
+
+  <script>
+    const API = location.origin;
+    const buyModalElement = document.getElementById('buyModal');
+    const buyModal = { show(){buyModalElement.classList.add('show');buyModalElement.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');}, hide(){buyModalElement.classList.remove('show');buyModalElement.setAttribute('aria-hidden','true');document.body.classList.remove('modal-open');} };
+    buyModalElement.addEventListener('click',event=>{if(event.target===buyModalElement||event.target.closest('[data-bs-dismiss="modal"]'))buyModal.hide();});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&buyModalElement.classList.contains('show'))buyModal.hide();});
+    const views = { products: document.getElementById('productsView'), orders: document.getElementById('ordersView'), admin: document.getElementById('adminView') };
+    const productsById = new Map();
+    let deferredInstallPrompt = null;
+
+    function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+    function showMessage(text, kind='success') { const box=document.getElementById('message'); box.textContent=text; box.className=`alert alert-${kind}`; window.scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>box.classList.add('d-none'),4500); }
+    async function api(path, options={}) { const response=await fetch(API+path,options); const payload=await response.json().catch(()=>({detail:'伺服器回應錯誤'})); if(!response.ok) throw new Error(payload.detail||'操作失敗'); return payload; }
+    function switchView(name) { Object.entries(views).forEach(([key,el])=>el.classList.toggle('active',key===name)); document.querySelectorAll('[data-view]').forEach(btn=>btn.classList.toggle('active',btn.dataset.view===name)); history.replaceState(null,'',name==='products'?'/':`/#${name}`); if(name==='admin')loadProducts(); }
+    document.querySelectorAll('[data-view]').forEach(btn=>btn.addEventListener('click',()=>switchView(btn.dataset.view)));
+
+    async function loadProducts() { try { const products=await api('/products'); productsById.clear(); products.forEach(p=>productsById.set(p.id,p)); renderProducts(products); renderInventory(products); } catch(error) { document.getElementById('products').innerHTML=`<div class="col-12 text-danger">${escapeHtml(error.message)}（目前離線或服務暫時無法連線）</div>`; document.getElementById('inventoryBody').innerHTML=`<tr><td colspan="5" class="text-danger">${escapeHtml(error.message)}</td></tr>`; } }
+    function renderProducts(products) { const root=document.getElementById('products'); document.getElementById('productCount').textContent=`${products.length} 項商品`; if(!products.length){root.innerHTML='<div class="col-12 hint">目前尚無商品</div>';return;} root.innerHTML=products.map(p=>{const sold=p.remaining_stock<=0;return `<div class="col-12 col-sm-6 col-lg-4"><article class="card product-card h-100"><div class="card-body d-flex flex-column"><div class="d-flex justify-content-between gap-2 align-items-start"><h2 class="h5 text-ink">${escapeHtml(p.title)}</h2><span class="stock-pill flex-shrink-0">${sold?'售完':`剩 ${p.remaining_stock}`}</span></div><p class="text-secondary flex-grow-1">${escapeHtml(p.description||'')}</p><div class="d-flex align-items-center justify-content-between mt-2"><span class="price">$${p.price}</span><span class="small text-secondary">現貨 ${p.remaining_stock} / ${p.stock}</span></div><button class="btn ${sold?'btn-outline-secondary':'btn-ink'} mt-3" data-buy-id="${p.id}" ${sold?'disabled':''}>${sold?'已完售':'立即購買'}</button></div></article></div>`;}).join(''); }
+    function renderInventory(products) { const body=document.getElementById('inventoryBody'); if(!products.length){body.innerHTML='<tr><td colspan="5" class="hint text-center">尚無商品</td></tr>';return;} body.innerHTML=products.map(p=>`<tr><td>${escapeHtml(p.title)}</td><td>$${p.price}</td><td>${p.stock}</td><td>${p.remaining_stock}</td><td><button type="button" class="btn btn-sm btn-outline-success" data-buyers-id="${p.id}">名單</button></td></tr>`).join(''); }
+    document.getElementById('products').addEventListener('click',event=>{const button=event.target.closest('[data-buy-id]');if(!button)return;const product=productsById.get(Number(button.dataset.buyId));if(!product)return;document.getElementById('buyForm').reset();document.getElementById('productId').value=product.id;document.getElementById('modalProduct').textContent=`${product.title}｜$${product.price}｜剩餘 ${product.remaining_stock} 件`;const quantity=document.getElementById('quantity');quantity.max=product.remaining_stock;quantity.value=1;buyModal.show();});
+
+    document.getElementById('buyForm').addEventListener('submit',async event=>{event.preventDefault();try{const phone=document.getElementById('buyerPhone').value.trim();const result=await api('/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product_id:Number(document.getElementById('productId').value),buyer_name:document.getElementById('buyerName').value.trim(),buyer_phone:phone,quantity:Number(document.getElementById('quantity').value)})});buyModal.hide();showMessage(result.message);document.getElementById('lookupPhone').value=phone;await loadProducts();switchView('orders');await lookupOrders(phone);}catch(error){showMessage(error.message,'danger');}});
+    document.getElementById('lookupForm').addEventListener('submit',event=>{event.preventDefault();lookupOrders(document.getElementById('lookupPhone').value.trim());});
+    async function lookupOrders(phone) { const body=document.getElementById('ordersBody');if(!phone){body.innerHTML='<tr><td colspan="5" class="text-center hint">請輸入手機號碼</td></tr>';return;}try{const rows=await api('/orders?phone='+encodeURIComponent(phone));body.innerHTML=rows.length?rows.map(o=>`<tr><td>${escapeHtml(o.product_title)}</td><td>$${o.price}</td><td>${o.quantity}</td><td>${escapeHtml(o.created_at)}</td><td><button class="btn btn-sm btn-outline-danger" data-cancel-id="${o.id}" data-phone="${escapeHtml(phone)}">取消</button></td></tr>`).join(''):'<tr><td colspan="5" class="text-center hint py-3">查無訂單</td></tr>'; }catch(error){showMessage(error.message,'danger');} }
+    document.getElementById('ordersBody').addEventListener('click',async event=>{const button=event.target.closest('[data-cancel-id]');if(!button||!confirm('確定取消這筆訂單？'))return;try{await api('/orders/'+button.dataset.cancelId,{method:'DELETE'});showMessage('訂單已取消，庫存已更新');await loadProducts();await lookupOrders(button.dataset.phone);}catch(error){showMessage(error.message,'danger');}});
+
+    document.getElementById('productForm').addEventListener('submit',async event=>{event.preventDefault();try{await api('/products',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:document.getElementById('title').value.trim(),price:Number(document.getElementById('price').value),stock:Number(document.getElementById('stock').value),description:document.getElementById('description').value.trim()})});event.target.reset();showMessage('商品已新增');await loadProducts();}catch(error){showMessage(error.message,'danger');}});
+    document.getElementById('inventoryBody').addEventListener('click',async event=>{const button=event.target.closest('[data-buyers-id]');if(!button)return;const id=Number(button.dataset.buyersId);const product=productsById.get(id);document.getElementById('buyersTitle').textContent=`${product?.title||'商品'}｜購買人名單`;const body=document.getElementById('buyersBody');try{const rows=await api(`/products/${id}/orders`);body.innerHTML=rows.length?rows.map(o=>`<tr><td>${escapeHtml(o.buyer_name)}</td><td>${escapeHtml(o.buyer_phone)}</td><td>${o.quantity}</td><td>${escapeHtml(o.created_at)}</td></tr>`).join(''):'<tr><td colspan="4" class="text-center hint">尚無訂單</td></tr>';}catch(error){body.innerHTML=`<tr><td colspan="4" class="text-danger">${escapeHtml(error.message)}</td></tr>`;}});
+
+    const installButton=document.getElementById('installButton');
+    const installHelpText=document.getElementById('installHelpText');
+    const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+    const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+    if(isStandalone){installButton.hidden=true;document.getElementById('installHelp').classList.add('d-none');}
+    if(isIOS&&!isStandalone){installButton.textContent='加入主畫面';installHelpText.textContent='在 iPhone 或 iPad 使用 Safari 開啟本頁，點選「分享」圖示，再選「加入主畫面」。';}
+    window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;installButton.textContent='安裝小店 App';installHelpText.textContent='此裝置可安裝小店 App，點上方按鈕即可加入桌面。';});
+    window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;installButton.hidden=true;document.getElementById('installHelp').classList.add('d-none');showMessage('小店已加入手機桌面');});
+    installButton.addEventListener('click',async()=>{if(deferredInstallPrompt){deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;installButton.textContent=isIOS?'加入主畫面':'安裝小店 App';}else if(isIOS){installHelpText.textContent='請在 Safari 點選「分享」→「加入主畫面」，再按「加入」。';}else{installHelpText.textContent='在 Android Chrome 開啟瀏覽器選單（⋮），選擇「安裝應用程式」或「加到主畫面」。';}document.getElementById('installHelp').scrollIntoView({behavior:'smooth',block:'center'});});
+    window.addEventListener('online',()=>{document.getElementById('offlineNotice').classList.add('d-none');loadProducts();});
+    window.addEventListener('offline',()=>document.getElementById('offlineNotice').classList.remove('d-none'));
+    if(!navigator.onLine)document.getElementById('offlineNotice').classList.remove('d-none');
+    if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+    const initialView=location.hash.replace('#','');if(views[initialView])switchView(initialView);
+    loadProducts();
+  </script>
+</body>
+</html>
